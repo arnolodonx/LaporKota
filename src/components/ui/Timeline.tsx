@@ -45,10 +45,10 @@ export function Timeline({ items, currentStatus }: TimelineProps) {
       })}
 
       {nextStatuses.length > 0 ? (
-        <li className="relative opacity-75">
+        <li className="relative">
           <span
             aria-hidden="true"
-            className="absolute -left-[31px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-dashed border-batu bg-permukaan"
+            className="absolute -left-[31px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-dashed border-tiang bg-permukaan"
           />
           <div className="space-y-1">
             <p className="text-sm font-semibold text-batu">{COPY.track.nextPossibleLabel}</p>

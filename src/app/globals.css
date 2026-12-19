@@ -6,26 +6,24 @@
   --kertas: #ffffff;
   --hijau-rambu: #0b6b4d;
   --hijau-rambu-hover: #08543c;
+  --hijau-muda: #eef6f2;
   --kuning-marka: #f2c230;
+  --kuning-muda: #fef7dc;
   --merah-rambu: #b8322a;
   --merah-rambu-bg: #fdf2f2;
   --biru-tinjau: #1f5f8b;
   --oranye-proses: #b35c00;
   --batu: #5e686c;
+  --tiang: #8a9396;
   --garis: #d9dddb;
+  --border-input: #c5cbc8;
 
   --radius-control: 6px;
   --radius-panel: 10px;
   --radius-sign: 14px;
 
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-12: 48px;
-  --space-16: 64px;
+  --space-section-mobile: 56px;
+  --space-section-desktop: 96px;
 }
 
 @theme inline {
@@ -34,13 +32,17 @@
   --color-kertas: var(--kertas);
   --color-hijau-rambu: var(--hijau-rambu);
   --color-hijau-rambu-hover: var(--hijau-rambu-hover);
+  --color-hijau-muda: var(--hijau-muda);
   --color-kuning-marka: var(--kuning-marka);
+  --color-kuning-muda: var(--kuning-muda);
   --color-merah-rambu: var(--merah-rambu);
   --color-merah-rambu-bg: var(--merah-rambu-bg);
   --color-biru-tinjau: var(--biru-tinjau);
   --color-oranye-proses: var(--oranye-proses);
   --color-batu: var(--batu);
+  --color-tiang: var(--tiang);
   --color-garis: var(--garis);
+  --color-border-input: var(--border-input);
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-overpass-mono), ui-monospace, monospace;
@@ -53,13 +55,22 @@ body {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.6;
+  letter-spacing: 0;
+  word-spacing: normal;
+}
+
+@media (min-width: 768px) {
+  body {
+    font-size: 17px;
+  }
 }
 
 h1,
 h2,
 h3,
 h4 {
-  line-height: 1.2;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 /* Fokus keyboard jelas untuk semua elemen interaktif */
@@ -73,6 +84,7 @@ input,
 select,
 textarea {
   font-size: 1rem;
+  letter-spacing: 0;
 }
 
 /* Satu-satunya motion orkestrasi: papan kode TrackingSign di halaman konfirmasi */

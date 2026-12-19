@@ -3,6 +3,7 @@ import { STATUS_LABELS, type ReportStatus } from "@/lib/status";
 
 interface StatusBadgeProps {
   status: ReportStatus;
+  size?: "sm" | "lg";
   className?: string;
 }
 
@@ -14,9 +15,9 @@ const STATUS_STYLE: Record<ReportStatus, string> = {
   DITOLAK: "bg-merah-rambu text-white",
 };
 
-function StatusIcon({ status }: { status: ReportStatus }) {
+function StatusIcon({ status, iconSize }: { status: ReportStatus; iconSize: number }) {
   const props = {
-    size: 20,
+    size: iconSize,
     strokeWidth: 1.75,
     "aria-hidden": true as const,
     className: "shrink-0",
@@ -35,12 +36,20 @@ function StatusIcon({ status }: { status: ReportStatus }) {
   }
 }
 
-export function StatusBadge({ status, className = "" }: StatusBadgeProps) {
+export function StatusBadge({ status, size = "sm", className = "" }: StatusBadgeProps) {
+  const isLarge = size === "lg";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-sm font-semibold leading-none ${STATUS_STYLE[status]} ${className}`}
+      className={[
+        "inline-flex items-center whitespace-nowrap rounded-[6px] font-semibold leading-none",
+        isLarge ? "gap-2 px-3.5 py-2 text-base" : "gap-1.5 px-2.5 py-1.5 text-sm",
+        STATUS_STYLE[status],
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
-      <StatusIcon status={status} />
+      <StatusIcon status={status} iconSize={isLarge ? 20 : 16} />
       <span>{STATUS_LABELS[status]}</span>
     </span>
   );

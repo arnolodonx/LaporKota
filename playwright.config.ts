@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3005";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -33,9 +33,9 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: "npm run start",
-        url: "http://127.0.0.1:3000",
-        reuseExistingServer: !process.env.CI,
+        command: "npx next start -p 3005",
+        url: "http://127.0.0.1:3005",
+        reuseExistingServer: false,
         timeout: 120000,
       },
 });

@@ -52,6 +52,7 @@ test.describe("Alur penuh E2E warga & admin (buat laporan, lacak, admin ubah sta
     await page.getByRole("button", { name: "Masuk" }).click();
 
     await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole("heading", { name: "Daftar laporan warga" })).toBeVisible();
     const axeAdmin = await new AxeBuilder({ page }).analyze();
     expect(
       axeAdmin.violations.filter((v) => v.impact === "serious" || v.impact === "critical")

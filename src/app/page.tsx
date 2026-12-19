@@ -1,4 +1,3 @@
-import { ExternalLink, Info } from "lucide-react";
 import Link from "next/link";
 import { CitizenFooter } from "@/components/layout/CitizenFooter";
 import { CitizenHeader } from "@/components/layout/CitizenHeader";
@@ -16,80 +15,98 @@ export default function HomePage() {
 
       <main
         id="konten-utama"
-        className="mx-auto w-full max-w-[1040px] flex-1 px-4 py-8 sm:px-6 sm:py-12"
+        className="mx-auto w-full max-w-[1120px] flex-1 px-5 pt-10 sm:px-6 md:pt-16"
       >
-        {/* Hero langsung pada tugas */}
+        {/* Hero tanpa kartu pembungkus; rambu jalan bertiang & garis marka putus-putus */}
         <section
           aria-labelledby="hero-title"
-          className="grid gap-8 rounded-[10px] border border-garis bg-kertas p-6 sm:p-8 lg:grid-cols-[1fr_320px] lg:items-center"
+          className="border-b-[3px] border-dashed border-kuning-marka pb-10 md:pb-14"
         >
-          <div className="space-y-5">
-            <h1
-              id="hero-title"
-              className="max-w-[24ch] text-[1.953rem] font-bold tracking-tight text-aspal sm:text-[2.441rem]"
-            >
-              {COPY.home.heroTitle}
-            </h1>
-            <p className="max-w-[62ch] text-base text-batu">{COPY.home.heroDescription}</p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Link href="/lapor" className={getButtonClasses("primary")}>
-                {COPY.home.primaryAction}
-              </Link>
-              <Link href="/lacak" className={getButtonClasses("secondary")}>
-                {COPY.home.secondaryAction}
-              </Link>
+          <div className="grid gap-10 lg:grid-cols-[1fr_320px] lg:items-end">
+            <div className="space-y-5">
+              <h1
+                id="hero-title"
+                className="max-w-[16ch] text-[clamp(2rem,4vw,3.25rem)] font-bold leading-[1.15] tracking-[-0.01em] text-aspal"
+              >
+                {COPY.home.heroTitle}
+              </h1>
+              <p className="max-w-[62ch] text-batu">{COPY.home.heroDescription}</p>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Link href="/lapor" className={getButtonClasses("primary")}>
+                  {COPY.home.primaryAction}
+                </Link>
+                <Link href="/lacak" className={getButtonClasses("secondary")}>
+                  {COPY.home.secondaryAction}
+                </Link>
+              </div>
             </div>
-          </div>
 
-          <div className="w-full max-w-xs space-y-2.5 lg:justify-self-end">
-            <TrackingSign
-              label={COPY.home.sampleCodeLabel}
-              code={COPY.home.sampleCodeValue}
-              size="sm"
-            />
-            <p className="text-sm text-batu">
-              Simpan kode unik ini setelah melapor untuk memantau status tanpa akun.
-            </p>
+            <div className="mx-auto w-full max-w-[290px] lg:mx-0 lg:justify-self-end">
+              <TrackingSign
+                label={COPY.home.sampleCodeLabel}
+                code={COPY.home.sampleCodeValue}
+                size="sm"
+                variant="mounted"
+              />
+            </div>
           </div>
         </section>
 
-        {/* Cara kerja (3 langkah bernomor) */}
-        <section aria-labelledby="how-it-works-title" className="mt-12">
+        {/* Cara kerja: rute horizontal (desktop) / vertikal (mobile) dihubungkan garis kuning marka */}
+        <section aria-labelledby="how-it-works-title" className="mt-14 md:mt-24">
           <h2 id="how-it-works-title" className="text-[1.563rem] font-bold text-aspal">
             {COPY.home.howItWorksTitle}
           </h2>
-          <ol className="mt-5 divide-y divide-garis overflow-hidden rounded-[10px] border border-garis bg-kertas md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
-            {COPY.home.steps.map((step, idx) => (
-              <li key={step.title} className="space-y-2.5 p-5 sm:p-6">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-hijau-rambu text-sm font-bold text-white tabular-nums">
-                  {idx + 1}
-                </span>
-                <h3 className="text-lg font-semibold text-aspal">{step.title}</h3>
-                <p className="max-w-[65ch] text-base text-batu">{step.description}</p>
-              </li>
-            ))}
-          </ol>
+
+          <div className="relative mt-8">
+            {/* Garis rute penghubung kuning marka */}
+            <div
+              aria-hidden="true"
+              className="absolute bottom-6 left-5 top-5 w-0 border-l-2 border-dashed border-kuning-marka md:bottom-auto md:left-5 md:right-1/6 md:top-5 md:h-0 md:w-auto md:border-l-0 md:border-t-2"
+            />
+
+            <ol className="relative grid gap-8 md:grid-cols-3 md:gap-8">
+              {COPY.home.steps.map((step, idx) => (
+                <li
+                  key={step.title}
+                  className="relative flex items-start gap-4 md:flex-col md:gap-3"
+                >
+                  <span className="relative z-10 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-hijau-rambu bg-kertas text-base font-bold text-hijau-rambu tabular-nums">
+                    {idx + 1}
+                  </span>
+                  <div className="space-y-1.5">
+                    <h3 className="text-lg font-semibold text-aspal">{step.title}</h3>
+                    <p className="max-w-[62ch] text-batu">{step.description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
-        {/* Empat kategori sebagai daftar berikon dengan contoh nyata */}
-        <section aria-labelledby="categories-title" className="mt-12">
+        {/* Kategori laporan: daftar dua kolom dipisah garis tipis, ikon 24px, tanpa kartu */}
+        <section
+          aria-labelledby="categories-title"
+          className="mt-14 border-t border-garis pt-10 md:mt-24 md:pt-14"
+        >
           <h2 id="categories-title" className="text-[1.563rem] font-bold text-aspal">
             {COPY.home.categoriesTitle}
           </h2>
-          <ul className="mt-5 divide-y divide-garis overflow-hidden rounded-[10px] border border-garis bg-kertas md:grid md:grid-cols-2 md:divide-y-0">
+
+          <ul className="mt-6 divide-y divide-garis border-y border-garis md:grid md:grid-cols-2 md:divide-y-0">
             {REPORT_CATEGORIES.map((category, index) => (
               <li
                 key={category}
                 className={[
-                  "flex items-start gap-3.5 p-5",
+                  "flex items-start gap-4 py-5 md:px-6",
                   index < 2 ? "md:border-b md:border-garis" : "",
-                  index % 2 === 0 ? "md:border-r md:border-garis" : "",
+                  index % 2 === 0 ? "md:border-r md:border-garis md:pl-0" : "md:pr-0",
                 ].join(" ")}
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] bg-permukaan">
-                  <CategoryIcon category={category} />
+                <div className="mt-0.5 shrink-0">
+                  <CategoryIcon category={category} size={24} />
                 </div>
-                <div className="space-y-0.5">
+                <div className="space-y-1">
                   <h3 className="text-base font-semibold text-aspal">
                     {CATEGORY_LABELS[category]}
                   </h3>
@@ -100,43 +117,30 @@ export default function HomePage() {
           </ul>
         </section>
 
-        {/* Panel keterangan prototipe + tautan kanal resmi */}
+        {/* Keterangan prototipe: satu blok garis kiri 3px aspal dan latar putih */}
         <section
           aria-labelledby="prototype-info-title"
-          className="mt-12 rounded-[10px] border border-garis bg-kertas p-5 sm:p-6"
+          className="mt-14 border-l-[3px] border-aspal bg-kertas p-6 sm:p-7 md:mt-24"
         >
-          <div className="flex items-start gap-3">
-            <Info
-              size={20}
-              strokeWidth={1.75}
-              aria-hidden="true"
-              className="mt-0.5 shrink-0 text-hijau-rambu"
-            />
-            <div className="space-y-3">
-              <h2 id="prototype-info-title" className="text-lg font-bold text-aspal">
-                {COPY.home.prototypeTitle}
-              </h2>
-              <p className="max-w-[70ch] text-base text-batu">{COPY.home.prototypeBody}</p>
-              <ul className="space-y-2 pt-1">
-                {OFFICIAL_CHANNELS.map((channel) => (
-                  <li key={channel.url} className="text-sm">
-                    <a
-                      href={channel.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-hijau-rambu underline underline-offset-2"
-                    >
-                      <span>{channel.name}</span>
-                      <ExternalLink size={16} strokeWidth={1.75} aria-hidden="true" />
-                    </a>
-                    <span className="block text-batu sm:ml-2 sm:inline">
-                      — {channel.description}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          <h2 id="prototype-info-title" className="text-lg font-bold text-aspal">
+            {COPY.home.prototypeTitle}
+          </h2>
+          <p className="mt-2 max-w-[62ch] text-batu">{COPY.home.prototypeBody}</p>
+          <ul className="mt-4 space-y-2">
+            {OFFICIAL_CHANNELS.map((channel) => (
+              <li key={channel.url} className="text-sm">
+                <a
+                  href={channel.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center font-semibold text-hijau-rambu underline underline-offset-4"
+                >
+                  {channel.name}
+                </a>
+                <span className="block text-batu sm:ml-2 sm:inline">— {channel.description}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
 

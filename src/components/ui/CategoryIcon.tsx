@@ -3,12 +3,17 @@ import type { ReportCategory } from "@/lib/constants";
 
 interface CategoryIconProps {
   category: ReportCategory;
+  size?: number;
   className?: string;
 }
 
-export function CategoryIcon({ category, className = "text-hijau-rambu" }: CategoryIconProps) {
+export function CategoryIcon({
+  category,
+  size = 20,
+  className = "text-hijau-rambu",
+}: CategoryIconProps) {
   const props = {
-    size: 20,
+    size,
     strokeWidth: 1.75,
     "aria-hidden": true as const,
     className: `shrink-0 ${className}`,

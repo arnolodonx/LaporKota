@@ -1,3 +1,4 @@
+import { AlertCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
 export interface FieldInputProps {
@@ -17,7 +18,7 @@ interface FieldProps {
 }
 
 export const CONTROL_BASE_CLASS =
-  "w-full min-h-[44px] rounded-[6px] border bg-kertas px-3.5 py-2.5 text-base text-aspal placeholder:text-batu";
+  "w-full min-h-[48px] rounded-[6px] border bg-kertas px-3.5 py-2.5 text-base text-aspal placeholder:text-batu focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hijau-rambu";
 
 export function Field({ id, label, hint, error, required = false, children }: FieldProps) {
   const hintId = hint ? `${id}-hint` : undefined;
@@ -28,32 +29,41 @@ export function Field({ id, label, hint, error, required = false, children }: Fi
     id,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy,
-    className: `${CONTROL_BASE_CLASS} ${error ? "border-merah-rambu" : "border-garis"}`,
+    className: `${CONTROL_BASE_CLASS} ${error ? "border-merah-rambu" : "border-border-input"}`,
   };
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-base font-semibold text-aspal">
-        {label}
-        {required ? (
-          <span className="ml-1 text-merah-rambu" aria-hidden="true">
-            *
-          </span>
+      <div>
+        <label htmlFor={id} className="block text-base font-semibold text-aspal">
+          {label}
+          {required ? (
+            <span className="ml-1 text-merah-rambu" aria-hidden="true">
+              *
+            </span>
+          ) : null}
+        </label>
+        {hint ? (
+          <p id={hintId} className="mt-0.5 text-sm text-batu">
+            {hint}
+          </p>
         ) : null}
-      </label>
+      </div>
 
       {children({ inputProps })}
 
-      {hint ? (
-        <p id={hintId} className="text-sm text-batu">
-          {hint}
-        </p>
-      ) : null}
-
       {error ? (
-        <p id={errorId} role="alert" className="text-sm font-semibold text-merah-rambu">
-          {error}
-        </p>
+        <div className="flex items-start gap-1.5 text-sm font-medium text-merah-rambu">
+          <AlertCircle
+            size={16}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0"
+          />
+          <p id={errorId} role="alert">
+            {error}
+          </p>
+        </div>
       ) : null}
     </div>
   );
