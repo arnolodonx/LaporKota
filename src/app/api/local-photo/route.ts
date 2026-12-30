@@ -27,7 +27,8 @@ export async function GET(request: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "image/webp",
-      "Cache-Control": "private, max-age=60",
+      "Content-Disposition": "inline",
+      "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });

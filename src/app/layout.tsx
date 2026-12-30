@@ -16,10 +16,27 @@ const overpassMono = Overpass_Mono({
   display: "swap",
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "LaporKota — Pelaporan Fasilitas Publik Bandar Lampung",
+  metadataBase: new URL(appUrl),
+  title: {
+    default: "LaporKota — Pelaporan Fasilitas Publik Bandar Lampung",
+    template: "%s | LaporKota",
+  },
   description:
-    "Prototipe layanan publik untuk melaporkan masalah jalan, lampu jalan, drainase, dan fasilitas umum di Bandar Lampung.",
+    "Platform pelaporan dan pemantauan kerusakan jalan, lampu jalan, drainase, dan fasilitas umum di Bandar Lampung dengan kode pelacakan unik.",
+  openGraph: {
+    title: "LaporKota — Pelaporan Fasilitas Publik Bandar Lampung",
+    description:
+      "Laporkan kerusakan fasilitas publik dengan titik koordinat lokasi dan pantau perkembangannya secara transparan.",
+    locale: "id_ID",
+    type: "website",
+    siteName: "LaporKota",
+  },
+  alternates: {
+    canonical: "/",
+  },
 };
 
 export default function RootLayout({

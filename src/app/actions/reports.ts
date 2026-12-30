@@ -9,6 +9,7 @@ import {
   trackReportByHashLocal,
 } from "@/lib/local/store";
 import { PhotoValidationError, processUploadedPhoto } from "@/lib/photo-server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   createServiceClient,
   createSignedPhotoUrl,
@@ -48,6 +49,15 @@ export type SubmitReportResult =
     };
 
 export async function submitReportAction(formData: FormData): Promise<SubmitReportResult> {
+  const clientIp = await getClientIp();
+  const limit = checkRateLimit("submit-report", clientIp, 10, 10 * 60 * 1000);
+  if (!limit.allowed) {
+    return {
+      status: "error",
+      formError: `Terlalu banyak percobaan pengiriman laporan. Silakan coba lagi dalam ${limit.retryAfterSeconds} detik.`,
+    };
+  }
+
   const rawPayload = {
     category: String(formData.get("category") ?? ""),
     title: String(formData.get("title") ?? ""),
@@ -212,6 +222,15 @@ export type TrackReportResult =
   | { status: "found"; report: PublicTrackedReport };
 
 export async function trackReportAction(formData: FormData): Promise<TrackReportResult> {
+  const clientIp = await getClientIp();
+  const limit = checkRateLimit("track-report", clientIp, 30, 60 * 1000);
+  if (!limit.allowed) {
+    return {
+      status: "error",
+      error: `Terlalu banyak permintaan pelacakan. Silakan tunggu ${limit.retryAfterSeconds} detik lalu coba kembali.`,
+    };
+  }
+
   const rawCode = String(formData.get("code") ?? "");
   const parsed = trackingLookupSchema.safeParse({ code: rawCode });
 

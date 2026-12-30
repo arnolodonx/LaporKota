@@ -1,10 +1,10 @@
 "use client";
 
-import { Lock, MapPin } from "lucide-react";
+import { Lock, MapPin, Printer } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { UpdateStatusResult } from "@/app/actions/admin";
+import { addInternalNoteAction, type UpdateStatusResult } from "@/app/actions/admin";
 import { ReportLocationMap } from "@/components/map/ReportLocationMap";
 import { Button } from "@/components/ui/Button";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
@@ -47,6 +47,12 @@ export interface AdminReportDetailData {
     note: string;
     changedAt: string;
   }>;
+  internalNotes?: Array<{
+    id: string;
+    authorEmail: string;
+    note: string;
+    createdAt: string;
+  }>;
 }
 
 interface AdminReportDetailProps {
@@ -64,9 +70,39 @@ export function AdminReportDetail({ report, onUpdateStatus }: AdminReportDetailP
   const [noteError, setNoteError] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [pendingTerminalStatus, setPendingTerminalStatus] = useState<ReportStatus | null>(null);
+  const [internalNoteText, setInternalNoteText] = useState("");
+  const [internalNoteError, setInternalNoteError] = useState<string | null>(null);
+  const [isSavingInternalNote, setIsSavingInternalNote] = useState(false);
   const [toast, setToast] = useState<{ message: string; variant: "success" | "error" } | null>(
     null
   );
+
+  async function handleAddInternalNote() {
+    const clean = internalNoteText.trim();
+    if (clean.length < 3) {
+      setInternalNoteError("Catatan internal minimal 3 karakter.");
+      return;
+    }
+    setIsSavingInternalNote(true);
+    setInternalNoteError(null);
+    try {
+      const res = await addInternalNoteAction({
+        reportId: report.id,
+        note: clean,
+      });
+      if (res.status === "success") {
+        setInternalNoteText("");
+        setToast({ message: "Catatan internal tersimpan (tidak tampil ke publik).", variant: "success" });
+        router.refresh();
+      } else {
+        setInternalNoteError(res.error);
+      }
+    } catch {
+      setInternalNoteError("Gagal menyimpan catatan internal.");
+    } finally {
+      setIsSavingInternalNote(false);
+    }
+  }
 
   const nextStatuses = allowedNextStatuses(report.status);
   const terminal = isTerminalStatus(report.status);
@@ -130,7 +166,17 @@ export function AdminReportDetail({ report, onUpdateStatus }: AdminReportDetailP
       <section className="space-y-4 rounded-[10px] border border-garis bg-kertas p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <StatusBadge status={report.status} />
-          <span className="text-sm text-batu">Masuk {formatJakartaDateTime(report.createdAt)}</span>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-batu">Masuk {formatJakartaDateTime(report.createdAt)}</span>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="print:hidden inline-flex items-center gap-1 rounded-[6px] border border-garis bg-kertas px-2.5 py-1 text-xs font-semibold text-batu transition-colors hover:bg-permukaan hover:text-aspal cursor-pointer"
+            >
+              <Printer size={13} strokeWidth={2} aria-hidden="true" />
+              <span>Cetak</span>
+            </button>
+          </div>
         </div>
 
         <h2 className="text-xl font-bold text-aspal">{report.title}</h2>
@@ -253,6 +299,67 @@ export function AdminReportDetail({ report, onUpdateStatus }: AdminReportDetailP
       <section className="space-y-4 rounded-[10px] border border-garis bg-kertas p-5 sm:p-6">
         <h3 className="text-lg font-bold text-aspal">{COPY.track.historyTitle}</h3>
         <Timeline items={report.history} currentStatus={report.status} />
+      </section>
+
+      <section className="print:hidden space-y-4 rounded-[10px] border border-amber-200 bg-amber-50/40 p-5 sm:p-6">
+        <div className="space-y-0.5">
+          <h3 className="flex items-center gap-2 text-base font-bold text-amber-950">
+            <Lock size={16} strokeWidth={2} aria-hidden="true" className="text-amber-700" />
+            <span>Catatan Internal Pengelola</span>
+          </h3>
+          <p className="text-xs text-amber-900/80">
+            Disimpan terpisah dan tidak pernah ditampilkan pada halaman pelacakan publik.
+          </p>
+        </div>
+
+        <Field
+          id={`internal-note-${report.id}`}
+          label="Tambah catatan internal"
+          error={internalNoteError ?? undefined}
+        >
+          {({ inputProps }) => (
+            <textarea
+              {...inputProps}
+              rows={2}
+              maxLength={500}
+              value={internalNoteText}
+              onChange={(e) => {
+                setInternalNoteText(e.target.value);
+                if (internalNoteError) setInternalNoteError(null);
+              }}
+              placeholder="Catatan koordinasi internal petugas..."
+            />
+          )}
+        </Field>
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={isSavingInternalNote}
+          onClick={handleAddInternalNote}
+        >
+          {isSavingInternalNote ? "Menyimpan…" : "Simpan Catatan Internal"}
+        </Button>
+
+        {(report.internalNotes?.length ?? 0) > 0 ? (
+          <ul className="space-y-2.5 border-t border-amber-200/80 pt-4">
+            {report.internalNotes!.map((item) => (
+              <li
+                key={item.id}
+                className="rounded-[8px] border border-amber-200/70 bg-white p-3 text-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-batu">
+                  <span className="font-semibold text-aspal">{item.authorEmail}</span>
+                  <time dateTime={item.createdAt} className="tabular-nums">
+                    {formatJakartaDateTime(item.createdAt)}
+                  </time>
+                </div>
+                <p className="mt-1 text-aspal">{item.note}</p>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </section>
 
       <Dialog

@@ -11,8 +11,9 @@ import { getAdminSession } from "@/lib/supabase/auth-server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Masuk Admin — LaporKota",
+  title: "Masuk Admin",
   description: "Halaman masuk pengelola LaporKota Bandar Lampung.",
+  robots: { index: false, follow: false },
 };
 
 export default async function AdminLoginPage() {

@@ -46,6 +46,12 @@ export interface AdminReportDetailResult {
     note: string;
     changedAt: string;
   }>;
+  internalNotes?: Array<{
+    id: string;
+    authorEmail: string;
+    note: string;
+    createdAt: string;
+  }>;
 }
 
 export function parseAdminFilterParams(

@@ -10,7 +10,12 @@ import {
   verifyLocalAdminPassword,
 } from "@/lib/local/auth";
 import { getLocalSigningSecret, isSupabaseConfigured } from "@/lib/local/config";
-import { changeReportStatusLocal } from "@/lib/local/store";
+import {
+  addInternalNoteLocal,
+  appendAuditLogLocal,
+  changeReportStatusLocal,
+} from "@/lib/local/store";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { canTransition, STATUS_LABELS, type ReportStatus } from "@/lib/status";
 import { createAuthServerClient, requireAdminSession } from "@/lib/supabase/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -22,6 +27,14 @@ export interface AdminLoginResult {
 }
 
 export async function adminLoginAction(formData: FormData): Promise<AdminLoginResult> {
+  const clientIp = await getClientIp();
+  const limit = checkRateLimit("admin-login", clientIp, 8, 5 * 60 * 1000);
+  if (!limit.allowed) {
+    return {
+      error: `Terlalu banyak percobaan masuk. Silakan coba lagi dalam ${limit.retryAfterSeconds} detik.`,
+    };
+  }
+
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
@@ -33,6 +46,13 @@ export async function adminLoginAction(formData: FormData): Promise<AdminLoginRe
   // Mode pembelajaran lokal (tanpa Supabase/Docker)
   if (!isSupabaseConfigured()) {
     if (!verifyLocalAdminPassword(parsed.data.email, parsed.data.password)) {
+      appendAuditLogLocal({
+        actorId: "anonymous",
+        actorEmail: parsed.data.email.toLowerCase(),
+        action: "LOGIN_FAILED",
+        entityType: "auth",
+        summary: "Percobaan masuk admin gagal (kredensial tidak cocok).",
+      });
       return { error: COPY.adminLogin.invalidCredentials };
     }
 
@@ -44,6 +64,14 @@ export async function adminLoginAction(formData: FormData): Promise<AdminLoginRe
       secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: 8 * 60 * 60,
+    });
+
+    appendAuditLogLocal({
+      actorId: "00000000-0000-4000-8000-000000000001",
+      actorEmail: parsed.data.email.toLowerCase(),
+      action: "LOGIN_SUCCESS",
+      entityType: "auth",
+      summary: "Admin berhasil masuk ke portal pengelolaan.",
     });
 
     redirect("/admin");
@@ -148,7 +176,18 @@ export async function updateReportStatusAction(input: {
       };
     }
 
+    appendAuditLogLocal({
+      actorId: adminSession.userId,
+      actorEmail: adminSession.email,
+      action: "STATUS_UPDATED",
+      entityType: "report",
+      entityId: parsed.data.reportId,
+      summary: `Status laporan diubah menjadi ${STATUS_LABELS[parsed.data.newStatus]}.`,
+    });
+
     revalidatePath("/admin");
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/admin/aktivitas");
     revalidatePath(`/admin/laporan/${parsed.data.reportId}`);
 
     return {
@@ -218,4 +257,84 @@ export async function updateReportStatusAction(input: {
       error: "Perubahan status gagal disimpan karena gangguan sistem.",
     };
   }
+}
+
+export type AddInternalNoteResult =
+  | { status: "unauthorized"; error: string }
+  | { status: "validation_error"; error: string }
+  | { status: "error"; error: string }
+  | {
+      status: "success";
+      note: {
+        id: string;
+        authorEmail: string;
+        note: string;
+        createdAt: string;
+      };
+    };
+
+export async function addInternalNoteAction(input: {
+  reportId: string;
+  note: string;
+}): Promise<AddInternalNoteResult> {
+  let adminSession;
+  try {
+    adminSession = await requireAdminSession();
+  } catch {
+    return {
+      status: "unauthorized",
+      error: "Akses ditolak. Masuk sebagai admin terlebih dahulu.",
+    };
+  }
+
+  const cleanNote = String(input.note ?? "").trim();
+  if (cleanNote.length < 3 || cleanNote.length > 500) {
+    return {
+      status: "validation_error",
+      error: "Catatan internal harus antara 3 sampai 500 karakter.",
+    };
+  }
+
+  if (isSupabaseConfigured()) {
+    return {
+      status: "error",
+      error: "Catatan internal pada mode Supabase memerlukan tabel internal_notes.",
+    };
+  }
+
+  const saved = addInternalNoteLocal({
+    reportId: input.reportId,
+    authorId: adminSession.userId,
+    authorEmail: adminSession.email,
+    note: cleanNote,
+  });
+
+  if (!saved) {
+    return {
+      status: "error",
+      error: "Laporan tidak ditemukan.",
+    };
+  }
+
+  appendAuditLogLocal({
+    actorId: adminSession.userId,
+    actorEmail: adminSession.email,
+    action: "INTERNAL_NOTE_ADDED",
+    entityType: "report",
+    entityId: input.reportId,
+    summary: "Menambahkan catatan internal khusus admin pada laporan.",
+  });
+
+  revalidatePath("/admin");
+  revalidatePath(`/admin/laporan/${input.reportId}`);
+
+  return {
+    status: "success",
+    note: {
+      id: saved.id,
+      authorEmail: saved.author_email,
+      note: saved.note,
+      createdAt: saved.created_at,
+    },
+  };
 }

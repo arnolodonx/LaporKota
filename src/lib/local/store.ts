@@ -5,7 +5,14 @@ import path from "node:path";
 import type { ReportCategory } from "../constants";
 import { KECAMATAN_CENTERS } from "../coordinates";
 import { canTransition, isTerminalStatus, validateStatusNote, type ReportStatus } from "../status";
-import type { PublicTrackedReport, ReportRow, StatusHistoryRow } from "../supabase/types";
+import type {
+  AdminDashboardStats,
+  AuditLogRow,
+  InternalNoteRow,
+  PublicTrackedReport,
+  ReportRow,
+  StatusHistoryRow,
+} from "../supabase/types";
 import { generateTrackingCode, hashTrackingCode } from "../tracking-code-server";
 import { signLocalPhotoQuery } from "./auth";
 import { getLocalDataDir, getLocalSigningSecret } from "./config";
@@ -13,6 +20,8 @@ import { getLocalDataDir, getLocalSigningSecret } from "./config";
 interface LocalDbSchema {
   reports: ReportRow[];
   statusHistory: StatusHistoryRow[];
+  internalNotes?: InternalNoteRow[];
+  auditLogs?: AuditLogRow[];
 }
 
 const DEMO_SEED_ITEMS: Array<{
@@ -689,6 +698,16 @@ export function getAdminReportDetailLocal(id: string) {
       changedAt: h.changed_at,
     }));
 
+  const internalNotes = (db.internalNotes ?? [])
+    .filter((n) => n.report_id === report.id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((n) => ({
+      id: n.id,
+      authorEmail: n.author_email,
+      note: n.note,
+      createdAt: n.created_at,
+    }));
+
   return {
     id: report.id,
     title: report.title,
@@ -705,6 +724,7 @@ export function getAdminReportDetailLocal(id: string) {
     createdAt: report.created_at,
     updatedAt: report.updated_at,
     history,
+    internalNotes,
   };
 }
 
@@ -754,4 +774,143 @@ export function changeReportStatusLocal(input: {
 
   writeDb(db);
   return { ok: true, report: updated };
+}
+
+export function appendAuditLogLocal(input: {
+  actorId: string;
+  actorEmail: string;
+  action: string;
+  entityType: string;
+  entityId?: string | null;
+  summary: string;
+}): AuditLogRow {
+  const db = readOrInitDb();
+  const logs = db.auditLogs ?? [];
+  const entry: AuditLogRow = {
+    id: crypto.randomUUID(),
+    actor_id: input.actorId,
+    actor_email: input.actorEmail,
+    action: input.action,
+    entity_type: input.entityType,
+    entity_id: input.entityId ?? null,
+    summary: input.summary,
+    created_at: new Date().toISOString(),
+  };
+  logs.unshift(entry);
+  // Keep latest 500 audit log entries in local JSON store
+  db.auditLogs = logs.slice(0, 500);
+  writeDb(db);
+  return entry;
+}
+
+export function listAuditLogsLocal(limit = 50): AuditLogRow[] {
+  const db = readOrInitDb();
+  const logs = db.auditLogs ?? [];
+  return logs.slice(0, Math.max(1, Math.min(200, limit)));
+}
+
+export function addInternalNoteLocal(input: {
+  reportId: string;
+  authorId: string;
+  authorEmail: string;
+  note: string;
+}): InternalNoteRow | null {
+  const db = readOrInitDb();
+  const exists = db.reports.some((r) => r.id === input.reportId);
+  if (!exists) return null;
+
+  const clean = input.note.trim();
+  if (!clean) return null;
+
+  const notes = db.internalNotes ?? [];
+  const entry: InternalNoteRow = {
+    id: crypto.randomUUID(),
+    report_id: input.reportId,
+    author_id: input.authorId,
+    author_email: input.authorEmail,
+    note: clean,
+    created_at: new Date().toISOString(),
+  };
+  notes.push(entry);
+  db.internalNotes = notes;
+  writeDb(db);
+  return entry;
+}
+
+export function listInternalNotesLocal(reportId: string): InternalNoteRow[] {
+  const db = readOrInitDb();
+  return (db.internalNotes ?? [])
+    .filter((n) => n.report_id === reportId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export function getAdminDashboardStatsLocal(): AdminDashboardStats {
+  const db = readOrInitDb();
+  const stats: AdminDashboardStats = {
+    total: db.reports.length,
+    byStatus: {
+      MENUNGGU: 0,
+      DITINJAU: 0,
+      DIPROSES: 0,
+      SELESAI: 0,
+      DITOLAK: 0,
+    },
+    byCategory: {
+      JALAN_TROTOAR: 0,
+      LAMPU_JALAN: 0,
+      DRAINASE: 0,
+      FASILITAS_UMUM: 0,
+    },
+    withCoordinates: 0,
+  };
+
+  for (const r of db.reports) {
+    stats.byStatus[r.status] = (stats.byStatus[r.status] ?? 0) + 1;
+    stats.byCategory[r.category] = (stats.byCategory[r.category] ?? 0) + 1;
+    if (typeof r.latitude === "number" && typeof r.longitude === "number") {
+      stats.withCoordinates += 1;
+    }
+  }
+
+  return stats;
+}
+
+export function listRecentActivityLocal(limit = 8) {
+  const db = readOrInitDb();
+  const reportTitleById = new Map<string, string>();
+  for (const r of db.reports) {
+    reportTitleById.set(r.id, r.title);
+  }
+
+  return [...db.statusHistory]
+    .sort((a, b) => b.changed_at.localeCompare(a.changed_at))
+    .slice(0, Math.max(1, limit))
+    .map((h) => ({
+      id: h.id,
+      reportId: h.report_id,
+      reportTitle: reportTitleById.get(h.report_id) ?? "Laporan",
+      toStatus: h.to_status,
+      note: h.note,
+      changedAt: h.changed_at,
+    }));
+}
+
+export function listReportsForExportLocal(filters: {
+  status: ReportStatus | "ALL";
+  category: ReportCategory | "ALL";
+  q: string;
+}): ReportRow[] {
+  const db = readOrInitDb();
+  let filtered = [...db.reports];
+  if (filters.status !== "ALL") {
+    filtered = filtered.filter((r) => r.status === filters.status);
+  }
+  if (filters.category !== "ALL") {
+    filtered = filtered.filter((r) => r.category === filters.category);
+  }
+  if (filters.q) {
+    const query = filters.q.toLowerCase();
+    filtered = filtered.filter((r) => r.title.toLowerCase().includes(query));
+  }
+  return filtered.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }

@@ -29,6 +29,33 @@ export interface StatusHistoryRow {
   changed_at: string;
 }
 
+export interface InternalNoteRow {
+  id: string;
+  report_id: string;
+  author_id: string;
+  author_email: string;
+  note: string;
+  created_at: string;
+}
+
+export interface AuditLogRow {
+  id: string;
+  actor_id: string;
+  actor_email: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  summary: string;
+  created_at: string;
+}
+
+export interface AdminDashboardStats {
+  total: number;
+  byStatus: Record<ReportStatus, number>;
+  byCategory: Record<ReportCategory, number>;
+  withCoordinates: number;
+}
+
 export interface PublicTrackedReport {
   title: string;
   category: ReportCategory;

@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { CityEmblem } from "@/components/layout/CityEmblem";
 import { COPY } from "@/lib/copy";
 import { OFFICIAL_CHANNELS } from "@/lib/official-channels";
 
@@ -12,26 +13,17 @@ export function CitizenFooter() {
           <div className="space-y-3.5">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 text-lg font-bold tracking-[-0.02em] text-aspal no-underline"
+              className="inline-flex items-center gap-3 text-aspal no-underline"
             >
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 28 28"
-                fill="none"
-                aria-hidden="true"
-                className="shrink-0"
-              >
-                <rect width="28" height="28" rx="8" fill="#065F46" />
-                <path
-                  d="M14 7.5C10.96 7.5 8.5 9.96 8.5 13C8.5 16.95 14 21 14 21C14 21 19.5 16.95 19.5 13C19.5 9.96 17.04 7.5 14 7.5Z"
-                  fill="#FFFFFF"
-                />
-                <circle cx="14" cy="12.75" r="2.25" fill="#065F46" />
-                <circle cx="14" cy="12.75" r="1" fill="#F59E0B" />
-              </svg>
-              <span>
-                Lapor<span className="text-hijau-rambu">Kota</span>
+              <CityEmblem size={34} />
+              <span className="h-8 w-[1px] bg-garis" aria-hidden="true" />
+              <span className="flex flex-col leading-tight">
+                <span className="text-lg font-bold tracking-[-0.02em]">
+                  Lapor<span className="text-hijau-rambu">Kota</span>
+                </span>
+                <span className="text-[11px] font-medium text-batu">
+                  Layanan Pengaduan Fasilitas Publik
+                </span>
               </span>
             </Link>
             <p className="max-w-[44ch] text-sm leading-relaxed text-batu">
@@ -71,10 +63,26 @@ export function CitizenFooter() {
               </li>
               <li>
                 <Link
+                  href="/informasi"
+                  className="inline-flex items-center py-0.5 text-batu transition-colors hover:text-hijau-rambu"
+                >
+                  Informasi Layanan
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/privasi"
+                  className="inline-flex items-center py-0.5 text-batu transition-colors hover:text-hijau-rambu"
+                >
+                  Kebijakan Privasi
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/admin"
                   className="inline-flex items-center py-0.5 text-batu transition-colors hover:text-hijau-rambu"
                 >
-                  Masuk Admin
+                  Portal Admin
                 </Link>
               </li>
             </ul>

@@ -1,6 +1,7 @@
 import { ArrowUpRight, LogOut } from "lucide-react";
 import Link from "next/link";
 import { adminLogoutAction } from "@/app/actions/admin";
+import { CityEmblem } from "@/components/layout/CityEmblem";
 import { COPY } from "@/lib/copy";
 
 interface AdminHeaderProps {
@@ -20,22 +21,8 @@ export function AdminHeader({ adminEmail }: AdminHeaderProps) {
               href="/admin"
               className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[8px] px-1 text-base font-bold tracking-[-0.02em] text-aspal no-underline sm:text-lg"
             >
-              <svg
-                width="26"
-                height="26"
-                viewBox="0 0 28 28"
-                fill="none"
-                aria-hidden="true"
-                className="shrink-0"
-              >
-                <rect width="28" height="28" rx="8" fill="#065F46" />
-                <path
-                  d="M14 7.5C10.96 7.5 8.5 9.96 8.5 13C8.5 16.95 14 21 14 21C14 21 19.5 16.95 19.5 13C19.5 9.96 17.04 7.5 14 7.5Z"
-                  fill="#FFFFFF"
-                />
-                <circle cx="14" cy="12.75" r="2.25" fill="#065F46" />
-                <circle cx="14" cy="12.75" r="1" fill="#F59E0B" />
-              </svg>
+              <CityEmblem size={28} />
+              <span className="h-6 w-[1px] bg-garis" aria-hidden="true" />
               <span>
                 Lapor<span className="text-hijau-rambu">Kota</span>
               </span>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { updateReportStatusAction } from "@/app/actions/admin";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 import { AdminHeader } from "@/components/layout/AdminHeader";
+import { AdminNavBar } from "@/components/layout/AdminNavBar";
 import {
   fetchAdminReportDetail,
   fetchAdminReportsList,
@@ -13,8 +14,9 @@ import { getAdminSession } from "@/lib/supabase/auth-server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Dashboard Admin — LaporKota",
+  title: "Dashboard Admin",
   description: "Kelola laporan warga dan perbarui status tindak lanjut.",
+  robots: { index: false, follow: false },
 };
 
 interface AdminPageProps {
@@ -40,6 +42,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
   return (
     <div className="flex min-h-screen flex-col bg-permukaan">
       <AdminHeader adminEmail={session.email} />
+      <AdminNavBar currentPath="/admin" />
 
       <main id="konten-utama" className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6">
         <div className="mb-6">
