@@ -1,198 +1,183 @@
 "use client";
 
-import { AlertCircle, MapPin, Search } from "lucide-react";
-import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { RotateCcw, SearchX } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { TrackReportResult } from "@/app/actions/reports";
+import { ReportSummary } from "@/components/lacak/ReportSummary";
+import { StatusGuide } from "@/components/lacak/StatusGuide";
+import { TrackingSearch } from "@/components/lacak/TrackingSearch";
 import { Button } from "@/components/ui/Button";
-import { CategoryIcon } from "@/components/ui/CategoryIcon";
-import { Field } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Timeline } from "@/components/ui/Timeline";
-import { CATEGORY_LABELS } from "@/lib/constants";
 import { COPY } from "@/lib/copy";
-import { formatJakartaDateOnly, formatJakartaDateTime } from "@/lib/date";
 import { formatTrackingCodeInput } from "@/lib/tracking-code";
 
 interface TrackReportViewProps {
   action: (formData: FormData) => Promise<TrackReportResult>;
+  initialCode?: string;
 }
 
-export function TrackReportView({ action }: TrackReportViewProps) {
-  const [codeInput, setCodeInput] = useState("");
+export function TrackReportView({ action, initialCode = "" }: TrackReportViewProps) {
+  const formattedInitial = initialCode ? formatTrackingCodeInput(initialCode) : "";
+  const [codeInput, setCodeInput] = useState(formattedInitial);
+  const [searchedCode, setSearchedCode] = useState(formattedInitial);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const [result, setResult] = useState<TrackReportResult>({ status: "idle" });
   const [isSearching, setIsSearching] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const didAutoSearchRef = useRef(false);
+
+  const executeSearch = useCallback(
+    async (rawCode: string) => {
+      const trimmed = rawCode.trim();
+      if (!trimmed) {
+        setValidationError("Masukkan kode pelacakan terlebih dahulu.");
+        inputRef.current?.focus();
+        return;
+      }
+
+      const compact = trimmed.replace(/[^A-Za-z0-9]/g, "");
+      if (compact.length < 14) {
+        setValidationError(COPY.track.invalidFormatError);
+        inputRef.current?.focus();
+        return;
+      }
+
+      setValidationError(null);
+      setIsSearching(true);
+      setSearchedCode(formatTrackingCodeInput(trimmed));
+
+      try {
+        const payload = new FormData();
+        payload.set("code", trimmed);
+        const response = await action(payload);
+        setResult(response);
+      } catch {
+        setResult({
+          status: "error",
+          error: COPY.track.systemError,
+        });
+      } finally {
+        setIsSearching(false);
+      }
+    },
+    [action]
+  );
+
+  // Auto-search if navigated from ConfirmationView with ?kode=...
+  useEffect(() => {
+    if (didAutoSearchRef.current || !formattedInitial) return;
+    didAutoSearchRef.current = true;
+    const timer = window.setTimeout(() => {
+      void executeSearch(formattedInitial);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [formattedInitial, executeSearch]);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSearching) return;
+    void executeSearch(codeInput);
+  }
 
-    setIsSearching(true);
-    try {
-      const payload = new FormData();
-      payload.set("code", codeInput);
-      const response = await action(payload);
-      setResult(response);
-    } catch {
-      setResult({
-        status: "error",
-        error: COPY.track.systemError,
-      });
-    } finally {
-      setIsSearching(false);
-    }
+  function handleRetry() {
+    setResult({ status: "idle" });
+    setValidationError(null);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    });
   }
 
   return (
-    <div className="mx-auto max-w-[760px] space-y-8">
-      <section className="rounded-[10px] border border-garis bg-kertas p-5 sm:p-6">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Field id="track-code-input" label={COPY.track.inputLabel} hint={COPY.track.inputHint}>
-            {({ inputProps }) => (
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <input
-                  {...inputProps}
-                  name="code"
-                  type="text"
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={17}
-                  placeholder={COPY.track.inputPlaceholder}
-                  value={codeInput}
-                  onChange={(e) => setCodeInput(formatTrackingCodeInput(e.target.value))}
-                  className={`${inputProps.className} font-mono uppercase tracking-[0.08em]`}
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  isLoading={isSearching}
-                  loadingText={COPY.track.searchingButton}
-                  className="shrink-0"
-                >
-                  <Search size={20} strokeWidth={1.75} aria-hidden="true" />
-                  <span>{COPY.track.submitButton}</span>
-                </Button>
-              </div>
-            )}
-          </Field>
-        </form>
-      </section>
+    <div className="space-y-8">
+      <TrackingSearch
+        ref={inputRef}
+        value={codeInput}
+        onChange={(next) => {
+          setCodeInput(next);
+          if (validationError) setValidationError(null);
+        }}
+        onSubmit={handleSubmit}
+        isSearching={isSearching}
+        validationError={validationError}
+      />
 
+      {/* Loading Skeleton */}
       {isSearching ? (
-        <section
-          aria-label="Memuat hasil pelacakan"
-          className="space-y-4 rounded-[10px] border border-garis bg-kertas p-6"
-        >
-          <Skeleton className="h-7 w-40" />
-          <Skeleton className="h-8 w-3/4" />
-          <Skeleton className="h-4 w-1/2" />
-          <Skeleton className="h-24 w-full" />
-        </section>
-      ) : null}
-
-      {!isSearching && result.status === "idle" ? (
-        <section className="space-y-4 rounded-[10px] border border-garis bg-kertas p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-aspal">Arti status laporan</h2>
-          <ul className="space-y-3 text-sm text-batu">
-            <li className="flex flex-wrap items-center gap-2.5">
-              <StatusBadge status="MENUNGGU" />
-              <span>Laporan baru masuk dan menunggu pemeriksaan admin.</span>
-            </li>
-            <li className="flex flex-wrap items-center gap-2.5">
-              <StatusBadge status="DITINJAU" />
-              <span>Admin sedang memeriksa kelengkapan lokasi dan bukti.</span>
-            </li>
-            <li className="flex flex-wrap items-center gap-2.5">
-              <StatusBadge status="DIPROSES" />
-              <span>Laporan masuk ke tahap penanganan simulasi.</span>
-            </li>
-            <li className="flex flex-wrap items-center gap-2.5">
-              <StatusBadge status="SELESAI" />
-              <span>Penanganan selesai dicatat dengan ringkasan hasil.</span>
-            </li>
-            <li className="flex flex-wrap items-center gap-2.5">
-              <StatusBadge status="DITOLAK" />
-              <span>Laporan tidak memenuhi syarat disertai alasan admin.</span>
-            </li>
-          </ul>
-        </section>
-      ) : null}
-
-      {!isSearching && (result.status === "not_found" || result.status === "error") ? (
         <div
-          role="alert"
-          className="flex items-start gap-3 rounded-[10px] border border-merah-rambu bg-merah-rambu-bg p-4 text-aspal"
+          aria-label="Memuat hasil pelacakan"
+          className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]"
         >
-          <AlertCircle
-            size={20}
-            strokeWidth={1.75}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-merah-rambu"
-          />
-          <p className="text-base font-semibold text-merah-rambu">{result.error}</p>
+          <div className="surface-card space-y-4 p-6">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-6 w-36" />
+              <Skeleton className="h-7 w-28 rounded-full" />
+            </div>
+            <Skeleton className="h-7 w-3/4" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+          <div className="surface-card space-y-5 p-6">
+            <Skeleton className="h-6 w-48" />
+            <div className="space-y-4">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          </div>
         </div>
       ) : null}
 
+      {/* Not Found / Error Empty State */}
+      {!isSearching && (result.status === "not_found" || result.status === "error") ? (
+        <section
+          role="alert"
+          className="surface-card mx-auto max-w-[600px] p-8 text-center animate-fade-up"
+        >
+          <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full border border-garis bg-permukaan text-batu">
+            <SearchX size={26} strokeWidth={1.8} aria-hidden="true" />
+          </div>
+          <h2 className="text-xl font-bold text-aspal">
+            {result.status === "not_found"
+              ? COPY.track.notFoundTitle
+              : "Terjadi Gangguan Sistem"}
+          </h2>
+          <p className="mx-auto mt-2 max-w-[44ch] text-sm leading-relaxed text-batu sm:text-[15px]">
+            {result.error}
+          </p>
+          <div className="mt-6 flex justify-center">
+            <Button type="button" variant="secondary" onClick={handleRetry}>
+              <RotateCcw size={16} strokeWidth={2} aria-hidden="true" />
+              <span>Coba Kembali</span>
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Found Result: Two-Column Summary + Vertical Timeline */}
       {!isSearching && result.status === "found" ? (
-        <div className="space-y-6">
-          <section className="space-y-4 rounded-[10px] border border-garis bg-kertas p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <StatusBadge status={result.report.status} />
-              <span className="text-sm text-batu">
-                Dilaporkan {formatJakartaDateTime(result.report.createdAt)}
-              </span>
-            </div>
+        <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_0.85fr] animate-fade-up">
+          <ReportSummary report={result.report} trackingCode={searchedCode} />
 
-            <h2 className="text-xl font-bold text-aspal">{result.report.title}</h2>
-
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-batu">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-aspal">
-                <CategoryIcon category={result.report.category} />
-                <span>{CATEGORY_LABELS[result.report.category]}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin size={20} strokeWidth={1.75} aria-hidden="true" className="text-batu" />
-                <span>
-                  {result.report.kecamatan}
-                  {result.report.kelurahan ? `, ${result.report.kelurahan}` : ""} —{" "}
-                  {result.report.addressDetail}
-                </span>
-              </span>
-            </div>
-
-            {result.report.incidentDate ? (
-              <p className="text-sm text-batu">
-                Tanggal kejadian: {formatJakartaDateOnly(result.report.incidentDate)}
-              </p>
-            ) : null}
-
-            <p className="max-w-[70ch] text-base text-aspal">{result.report.description}</p>
-
-            {result.report.photoUrl ? (
-              <div className="pt-2">
-                <Image
-                  src={result.report.photoUrl}
-                  alt={COPY.track.photoAlt}
-                  width={1200}
-                  height={800}
-                  unoptimized={
-                    result.report.photoUrl.startsWith("/api/local-photo") ||
-                    result.report.photoUrl.startsWith("http://127.0.0.1") ||
-                    result.report.photoUrl.startsWith("http://localhost")
-                  }
-                  className="max-h-96 w-full rounded-[6px] border border-garis object-cover"
-                />
-              </div>
-            ) : null}
-          </section>
-
-          <section className="space-y-5 rounded-[10px] border border-garis bg-kertas p-5 sm:p-6">
-            <h2 className="text-xl font-bold text-aspal">{COPY.track.historyTitle}</h2>
+          <section
+            aria-labelledby="tracking-timeline-heading"
+            className="surface-card p-5 sm:p-6"
+          >
+            <h2
+              id="tracking-timeline-heading"
+              className="mb-6 border-b border-garis pb-4 text-lg font-bold tracking-[-0.015em] text-aspal"
+            >
+              {COPY.track.historyTitle}
+            </h2>
             <Timeline items={result.report.history} currentStatus={result.report.status} />
           </section>
         </div>
       ) : null}
+
+      {/* Always-helpful Status Guide */}
+      <StatusGuide />
     </div>
   );
 }

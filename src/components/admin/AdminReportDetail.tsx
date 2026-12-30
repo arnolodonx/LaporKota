@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { UpdateStatusResult } from "@/app/actions/admin";
+import { ReportLocationMap } from "@/components/map/ReportLocationMap";
 import { Button } from "@/components/ui/Button";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { Dialog } from "@/components/ui/Dialog";
@@ -13,6 +14,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Timeline } from "@/components/ui/Timeline";
 import { Toast } from "@/components/ui/Toast";
 import { CATEGORY_LABELS, type ReportCategory } from "@/lib/constants";
+import { hasValidCoordinates } from "@/lib/coordinates";
 import { COPY } from "@/lib/copy";
 import { formatJakartaDateOnly, formatJakartaDateTime } from "@/lib/date";
 import {
@@ -32,6 +34,8 @@ export interface AdminReportDetailData {
   kecamatan: string;
   kelurahan: string | null;
   addressDetail: string;
+  latitude?: number | null;
+  longitude?: number | null;
   incidentDate: string | null;
   status: ReportStatus;
   photoUrl: string | null;
@@ -152,6 +156,16 @@ export function AdminReportDetail({ report, onUpdateStatus }: AdminReportDetailP
         ) : null}
 
         <p className="max-w-[70ch] text-base text-aspal">{report.description}</p>
+
+        {hasValidCoordinates(report.latitude, report.longitude) ? (
+          <div className="pt-2">
+            <ReportLocationMap
+              latitude={report.latitude as number}
+              longitude={report.longitude as number}
+              label={`${report.kecamatan} — ${report.addressDetail}`}
+            />
+          </div>
+        ) : null}
 
         {report.photoUrl ? (
           <div className="pt-2">

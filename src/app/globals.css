@@ -1,29 +1,36 @@
 @import "tailwindcss";
 
 :root {
-  --aspal: #1f2a2e;
-  --permukaan: #f6f7f5;
+  /* Core Brand & Surfaces — LaporKota CivicTech Design System */
+  --aspal: #141c1f;
+  --permukaan: #f7f8f6;
   --kertas: #ffffff;
-  --hijau-rambu: #0b6b4d;
-  --hijau-rambu-hover: #08543c;
-  --hijau-muda: #eef6f2;
-  --kuning-marka: #f2c230;
-  --kuning-muda: #fef7dc;
-  --merah-rambu: #b8322a;
-  --merah-rambu-bg: #fdf2f2;
-  --biru-tinjau: #1f5f8b;
-  --oranye-proses: #b35c00;
-  --batu: #5e686c;
-  --tiang: #8a9396;
-  --garis: #d9dddb;
-  --border-input: #c5cbc8;
+  --hijau-rambu: #065f46;
+  --hijau-rambu-hover: #044c38;
+  --hijau-segar: #10b981;
+  --hijau-muda: #ecfdf5;
+  --hijau-border: #a7f3d0;
+  --kuning-marka: #d97706;
+  --kuning-muda: #fffbeb;
+  --kuning-border: #fde68a;
+  --merah-rambu: #b91c1c;
+  --merah-rambu-bg: #fef2f2;
+  --biru-tinjau: #0369a1;
+  --oranye-proses: #c2410c;
+  --batu: #4b585e;
+  --tiang: #7d898e;
+  --garis: #e2e6e4;
+  --border-input: #cbd2ce;
 
-  --radius-control: 6px;
-  --radius-panel: 10px;
-  --radius-sign: 14px;
+  /* Elevation */
+  --shadow-xs: 0 1px 2px 0 rgba(20, 28, 31, 0.04);
+  --shadow-sm: 0 2px 8px -2px rgba(20, 28, 31, 0.06), 0 1px 3px -1px rgba(20, 28, 31, 0.04);
+  --shadow-md: 0 8px 24px -6px rgba(20, 28, 31, 0.08), 0 2px 6px -2px rgba(20, 28, 31, 0.04);
 
-  --space-section-mobile: 56px;
-  --space-section-desktop: 96px;
+  /* Radii */
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-sign: 16px;
 }
 
 @theme inline {
@@ -32,9 +39,12 @@
   --color-kertas: var(--kertas);
   --color-hijau-rambu: var(--hijau-rambu);
   --color-hijau-rambu-hover: var(--hijau-rambu-hover);
+  --color-hijau-segar: var(--hijau-segar);
   --color-hijau-muda: var(--hijau-muda);
+  --color-hijau-border: var(--hijau-border);
   --color-kuning-marka: var(--kuning-marka);
   --color-kuning-muda: var(--kuning-muda);
+  --color-kuning-border: var(--kuning-border);
   --color-merah-rambu: var(--merah-rambu);
   --color-merah-rambu-bg: var(--merah-rambu-bg);
   --color-biru-tinjau: var(--biru-tinjau);
@@ -48,6 +58,10 @@
   --font-mono: var(--font-overpass-mono), ui-monospace, monospace;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body {
   background-color: var(--permukaan);
@@ -57,20 +71,15 @@ body {
   line-height: 1.6;
   letter-spacing: 0;
   word-spacing: normal;
-}
-
-@media (min-width: 768px) {
-  body {
-    font-size: 17px;
-  }
+  overflow-x: clip;
 }
 
 h1,
 h2,
 h3,
 h4 {
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
 }
 
 /* Fokus keyboard jelas untuk semua elemen interaktif */
@@ -87,11 +96,37 @@ textarea {
   letter-spacing: 0;
 }
 
-/* Satu-satunya motion orkestrasi: papan kode TrackingSign di halaman konfirmasi */
+/* Subtle utility classes */
+.surface-card {
+  background-color: var(--kertas);
+  border: 1px solid var(--garis);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-xs);
+}
+
+.surface-elevated {
+  background-color: var(--kertas);
+  border: 1px solid var(--garis);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Micro-interactions */
 @keyframes sign-reveal {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -99,12 +134,36 @@ textarea {
   }
 }
 
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
 .animate-sign-reveal {
-  animation: sign-reveal 260ms ease-out both;
+  animation: sign-reveal 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up {
+  animation: fade-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-sign-reveal {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-sign-reveal,
+  .animate-fade-up,
+  .animate-pulse-ring {
     animation: none;
   }
 }
@@ -113,12 +172,13 @@ textarea {
   position: absolute;
   left: -9999px;
   top: 0;
-  z-index: 50;
+  z-index: 60;
   background-color: var(--hijau-rambu);
   color: #ffffff;
-  padding: 12px 16px;
+  padding: 12px 18px;
   font-weight: 600;
   border-radius: var(--radius-control);
+  box-shadow: var(--shadow-md);
 }
 
 .skip-link:focus {

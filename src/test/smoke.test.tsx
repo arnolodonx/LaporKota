@@ -4,7 +4,7 @@ import HomePage from "@/app/page";
 import { COPY } from "@/lib/copy";
 
 describe("Beranda LaporKota", () => {
-  it("merender judul lugas, aksi utama, contoh TrackingSign, dan keterangan prototipe", () => {
+  it("merender judul hero, aksi utama, ilustrasi peta wilayah, dan keterangan prototipe", () => {
     render(<HomePage />);
     const main = screen.getByRole("main");
 
@@ -17,7 +17,9 @@ describe("Beranda LaporKota", () => {
       "href",
       "/lacak"
     );
-    expect(within(main).getByText(COPY.home.sampleCodeValue)).toBeInTheDocument();
+    expect(
+      within(main).getByRole("img", { name: /Ilustrasi peta wilayah kota Bandar Lampung/i })
+    ).toBeInTheDocument();
     expect(within(main).getByText(/Lampung-In/)).toBeInTheDocument();
     expect(within(main).getByText(/SP4N-LAPOR! Lampung/)).toBeInTheDocument();
   });

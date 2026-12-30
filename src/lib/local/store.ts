@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { ReportCategory } from "../constants";
+import { KECAMATAN_CENTERS } from "../coordinates";
 import { canTransition, isTerminalStatus, validateStatusNote, type ReportStatus } from "../status";
 import type { PublicTrackedReport, ReportRow, StatusHistoryRow } from "../supabase/types";
 import { generateTrackingCode, hashTrackingCode } from "../tracking-code-server";
@@ -454,6 +455,7 @@ function readOrInitDb(): LocalDbSchema {
     const updatedAt = new Date(
       createdAt.getTime() + (lastStep?.hoursAfterCreate ?? 0) * 60 * 60 * 1000
     );
+    const center = KECAMATAN_CENTERS[item.kecamatan as keyof typeof KECAMATAN_CENTERS];
 
     reports.push({
       id: reportId,
@@ -464,6 +466,8 @@ function readOrInitDb(): LocalDbSchema {
       kecamatan: item.kecamatan,
       kelurahan: item.kelurahan,
       address_detail: item.addressDetail,
+      latitude: center ? center.latitude : null,
+      longitude: center ? center.longitude : null,
       incident_date: item.incidentDate,
       photo_path: null,
       status: item.status,
@@ -551,6 +555,8 @@ export function createReportLocal(input: {
   kecamatan: string;
   kelurahan: string | null;
   addressDetail: string;
+  latitude?: number | null;
+  longitude?: number | null;
   incidentDate: string | null;
   photoPath: string | null;
 }): ReportRow {
@@ -566,6 +572,8 @@ export function createReportLocal(input: {
     kecamatan: input.kecamatan.trim(),
     kelurahan: input.kelurahan?.trim() ? input.kelurahan.trim() : null,
     address_detail: input.addressDetail.trim(),
+    latitude: typeof input.latitude === "number" ? input.latitude : null,
+    longitude: typeof input.longitude === "number" ? input.longitude : null,
     incident_date: input.incidentDate || null,
     photo_path: input.photoPath || null,
     status: "MENUNGGU",
@@ -610,6 +618,8 @@ export function trackReportByHashLocal(codeHash: string): PublicTrackedReport | 
     kecamatan: report.kecamatan,
     kelurahan: report.kelurahan,
     addressDetail: report.address_detail,
+    latitude: typeof report.latitude === "number" ? report.latitude : null,
+    longitude: typeof report.longitude === "number" ? report.longitude : null,
     incidentDate: report.incident_date,
     status: report.status,
     photoUrl: createSignedLocalPhotoUrl(report.photo_path),
@@ -687,6 +697,8 @@ export function getAdminReportDetailLocal(id: string) {
     kecamatan: report.kecamatan,
     kelurahan: report.kelurahan,
     addressDetail: report.address_detail,
+    latitude: typeof report.latitude === "number" ? report.latitude : null,
+    longitude: typeof report.longitude === "number" ? report.longitude : null,
     incidentDate: report.incident_date,
     status: report.status,
     photoUrl: createSignedLocalPhotoUrl(report.photo_path),

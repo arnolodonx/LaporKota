@@ -10,6 +10,8 @@ export interface ReportRow {
   kecamatan: string;
   kelurahan: string | null;
   address_detail: string;
+  latitude?: number | null;
+  longitude?: number | null;
   incident_date: string | null;
   photo_path: string | null;
   status: ReportStatus;
@@ -34,6 +36,8 @@ export interface PublicTrackedReport {
   kecamatan: string;
   kelurahan: string | null;
   addressDetail: string;
+  latitude?: number | null;
+  longitude?: number | null;
   incidentDate: string | null;
   status: ReportStatus;
   photoUrl: string | null;

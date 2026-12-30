@@ -26,6 +26,8 @@ export type SubmitReportField =
   | "kecamatan"
   | "kelurahan"
   | "address_detail"
+  | "latitude"
+  | "longitude"
   | "incident_date"
   | "photo";
 
@@ -53,6 +55,8 @@ export async function submitReportAction(formData: FormData): Promise<SubmitRepo
     kecamatan: String(formData.get("kecamatan") ?? ""),
     kelurahan: String(formData.get("kelurahan") ?? ""),
     address_detail: String(formData.get("address_detail") ?? ""),
+    latitude: String(formData.get("latitude") ?? ""),
+    longitude: String(formData.get("longitude") ?? ""),
     incident_date: String(formData.get("incident_date") ?? ""),
     website: String(formData.get("website") ?? ""),
   };
@@ -108,6 +112,9 @@ export async function submitReportAction(formData: FormData): Promise<SubmitRepo
     }
   }
 
+  const latitude = parsed.data.latitude ? Number(parsed.data.latitude) : null;
+  const longitude = parsed.data.longitude ? Number(parsed.data.longitude) : null;
+
   // Mode pembelajaran lokal (tanpa Supabase/Docker)
   if (!isSupabaseConfigured()) {
     let savedLocalPhoto: string | null = null;
@@ -127,6 +134,8 @@ export async function submitReportAction(formData: FormData): Promise<SubmitRepo
         kecamatan: parsed.data.kecamatan,
         kelurahan: parsed.data.kelurahan || null,
         addressDetail: parsed.data.address_detail,
+        latitude,
+        longitude,
         incidentDate: parsed.data.incident_date || null,
         photoPath: savedLocalPhoto,
       });
@@ -170,6 +179,8 @@ export async function submitReportAction(formData: FormData): Promise<SubmitRepo
       p_address_detail: parsed.data.address_detail,
       p_incident_date: parsed.data.incident_date || null,
       p_photo_path: uploadedPhotoPath,
+      p_latitude: latitude,
+      p_longitude: longitude,
     });
 
     if (rpcError) {
@@ -243,7 +254,7 @@ export async function trackReportAction(formData: FormData): Promise<TrackReport
     const { data: reportData, error: reportError } = await supabase
       .from("reports")
       .select(
-        "id, title, category, description, kecamatan, kelurahan, address_detail, incident_date, photo_path, status, created_at, updated_at"
+        "id, title, category, description, kecamatan, kelurahan, address_detail, latitude, longitude, incident_date, photo_path, status, created_at, updated_at"
       )
       .eq("tracking_code_hash", codeHash)
       .maybeSingle();
@@ -287,6 +298,8 @@ export async function trackReportAction(formData: FormData): Promise<TrackReport
         kecamatan: report.kecamatan,
         kelurahan: report.kelurahan,
         addressDetail: report.address_detail,
+        latitude: typeof report.latitude === "number" ? report.latitude : null,
+        longitude: typeof report.longitude === "number" ? report.longitude : null,
         incidentDate: report.incident_date,
         status: report.status,
         photoUrl,

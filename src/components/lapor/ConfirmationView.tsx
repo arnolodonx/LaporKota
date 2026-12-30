@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Copy, Download } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy, Download, Home, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, getButtonClasses } from "@/components/ui/Button";
@@ -32,9 +32,9 @@ export function ConfirmationView({ trackingCode }: ConfirmationViewProps) {
       await navigator.clipboard.writeText(trackingCode);
       setCopied(true);
       setHasSavedCode(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 2400);
     } catch {
-      // Tetap tandai jika clipboard tidak tersedia pada browser tertentu; user bisa memilih teks
+      // Tetap biarkan kode dapat dipilih secara manual bila clipboard tidak tersedia
     }
   }
 
@@ -44,7 +44,7 @@ export function ConfirmationView({ trackingCode }: ConfirmationViewProps) {
       "==================================",
       `Kode Pelacakan : ${trackingCode}`,
       "",
-      "Simpan kode ini untuk memantau status laporan Anda di halaman Lacak laporan.",
+      "Simpan kode ini untuk memantau status laporan Anda di halaman Lacak Laporan.",
       COPY.confirmation.prototypeReminder,
       "",
     ].join("\n");
@@ -64,55 +64,75 @@ export function ConfirmationView({ trackingCode }: ConfirmationViewProps) {
   return (
     <section
       aria-labelledby="confirmation-heading"
-      className="mx-auto max-w-[640px] space-y-6 rounded-[10px] border border-garis bg-kertas p-6 sm:p-8"
+      className="surface-elevated mx-auto max-w-[660px] space-y-6 p-6 sm:p-9 animate-fade-up"
     >
-      <div className="space-y-2">
-        <h1 id="confirmation-heading" className="text-2xl font-bold text-aspal">
-          {COPY.confirmation.title}
-        </h1>
-        <p className="max-w-[70ch] text-base text-batu">{COPY.confirmation.warning}</p>
+      {/* Success Header */}
+      <div className="flex flex-col items-center text-center space-y-3">
+        <span className="inline-flex h-14 w-14 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600">
+          <CheckCircle2 size={28} strokeWidth={2} aria-hidden="true" />
+        </span>
+        <div className="space-y-1.5">
+          <h2 id="confirmation-heading" className="text-2xl font-bold tracking-[-0.02em] text-aspal">
+            {COPY.confirmation.title}
+          </h2>
+          <p className="mx-auto max-w-[46ch] text-sm text-batu sm:text-[15px]">
+            {COPY.confirmation.subtitle}
+          </p>
+        </div>
       </div>
 
+      {/* Centerpiece Tracking Code Sign */}
       <TrackingSign label={COPY.confirmation.signLabel} code={trackingCode} size="lg" animateIn />
 
-      <div className="flex flex-wrap gap-3">
-        <Button type="button" variant="primary" onClick={handleCopy}>
+      {/* Copy & Download Actions */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+        <Button type="button" variant="primary" size="lg" onClick={handleCopy}>
           {copied ? (
             <>
-              <Check size={20} strokeWidth={1.75} aria-hidden="true" />
+              <Check size={18} strokeWidth={2.5} aria-hidden="true" />
               <span>{COPY.confirmation.copiedButton}</span>
             </>
           ) : (
             <>
-              <Copy size={20} strokeWidth={1.75} aria-hidden="true" />
+              <Copy size={18} strokeWidth={2} aria-hidden="true" />
               <span>{COPY.confirmation.copyButton}</span>
             </>
           )}
         </Button>
 
-        <Button type="button" variant="secondary" onClick={handleDownload}>
-          <Download size={20} strokeWidth={1.75} aria-hidden="true" />
+        <Button type="button" variant="secondary" size="lg" onClick={handleDownload}>
+          <Download size={18} strokeWidth={2} aria-hidden="true" />
           <span>{COPY.confirmation.downloadButton}</span>
         </Button>
       </div>
 
-      <div className="flex items-start gap-3 rounded-[6px] border border-garis bg-permukaan p-4">
+      {/* One-time warning */}
+      <div className="flex items-start gap-3 rounded-[10px] border border-kuning-border bg-kuning-muda p-4 text-amber-950">
         <AlertTriangle
-          size={20}
-          strokeWidth={1.75}
+          size={19}
+          strokeWidth={2}
           aria-hidden="true"
-          className="mt-0.5 shrink-0 text-oranye-proses"
+          className="mt-0.5 shrink-0 text-amber-700"
         />
-        <p className="max-w-[70ch] text-sm text-aspal">{COPY.confirmation.prototypeReminder}</p>
+        <p className="text-sm font-medium leading-relaxed">{COPY.confirmation.warning}</p>
       </div>
 
-      <div className="flex flex-wrap gap-3 border-t border-garis pt-4">
-        <Link href="/lacak" className={getButtonClasses("secondary")}>
-          {COPY.confirmation.trackNow}
-        </Link>
-        <Link href="/" className={getButtonClasses("ghost")}>
-          {COPY.confirmation.backHome}
-        </Link>
+      {/* Footer Actions */}
+      <div className="space-y-4 border-t border-garis pt-5">
+        <p className="text-center text-xs text-batu">{COPY.confirmation.prototypeReminder}</p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <Link
+            href={`/lacak?kode=${encodeURIComponent(trackingCode)}`}
+            className={getButtonClasses("secondary", "", "md")}
+          >
+            <Search size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{COPY.confirmation.trackNow}</span>
+          </Link>
+          <Link href="/" className={getButtonClasses("ghost", "", "md")}>
+            <Home size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{COPY.confirmation.backHome}</span>
+          </Link>
+        </div>
       </div>
     </section>
   );

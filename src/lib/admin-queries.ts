@@ -33,6 +33,8 @@ export interface AdminReportDetailResult {
   kecamatan: string;
   kelurahan: string | null;
   addressDetail: string;
+  latitude?: number | null;
+  longitude?: number | null;
   incidentDate: string | null;
   status: ReportStatus;
   photoUrl: string | null;
@@ -155,7 +157,7 @@ export async function fetchAdminReportDetail(id: string): Promise<AdminReportDet
   const { data: reportData, error: reportError } = await supabase
     .from("reports")
     .select(
-      "id, title, category, description, kecamatan, kelurahan, address_detail, incident_date, photo_path, status, created_at, updated_at"
+      "id, title, category, description, kecamatan, kelurahan, address_detail, latitude, longitude, incident_date, photo_path, status, created_at, updated_at"
     )
     .eq("id", id)
     .maybeSingle();
@@ -195,6 +197,8 @@ export async function fetchAdminReportDetail(id: string): Promise<AdminReportDet
     kecamatan: report.kecamatan,
     kelurahan: report.kelurahan,
     addressDetail: report.address_detail,
+    latitude: typeof report.latitude === "number" ? report.latitude : null,
+    longitude: typeof report.longitude === "number" ? report.longitude : null,
     incidentDate: report.incident_date,
     status: report.status,
     photoUrl,

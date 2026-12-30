@@ -12,57 +12,95 @@ function getTodayJakartaDateString(): string {
   }).format(new Date());
 }
 
-export const reportSubmissionSchema = z.object({
-  category: z.enum(REPORT_CATEGORIES, {
-    error: "Pilih salah satu kategori masalah.",
-  }),
-  title: z
-    .string()
-    .trim()
-    .min(5, "Judul laporan minimal 5 karakter. Tulis ringkas masalah yang ditemukan.")
-    .max(120, "Judul laporan maksimal 120 karakter."),
-  description: z
-    .string()
-    .trim()
-    .min(20, "Deskripsi minimal 20 karakter. Ceritakan kondisi dan sejak kapan.")
-    .max(1000, "Deskripsi maksimal 1000 karakter."),
-  kecamatan: z.enum(BANDAR_LAMPUNG_KECAMATAN, {
-    error: "Pilih kecamatan lokasi kejadian di Bandar Lampung.",
-  }),
-  kelurahan: z
-    .string()
-    .trim()
-    .max(80, "Nama kelurahan maksimal 80 karakter.")
-    .optional()
-    .or(z.literal("")),
-  address_detail: z
-    .string()
-    .trim()
-    .min(5, "Detail lokasi wajib diisi minimal 5 karakter sebagai patokan.")
-    .max(300, "Detail lokasi maksimal 300 karakter."),
-  incident_date: z
-    .string()
-    .trim()
-    .optional()
-    .or(z.literal(""))
-    .refine(
-      (val) => {
-        if (!val) return true;
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
-        const parsed = new Date(`${val}T00:00:00Z`);
-        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(val);
-      },
-      { message: "Format tanggal kejadian tidak valid." }
-    )
-    .refine(
-      (val) => {
-        if (!val) return true;
-        return val <= getTodayJakartaDateString();
-      },
-      { message: "Tanggal kejadian tidak boleh di masa depan." }
-    ),
-  website: z.string().max(0, "Permintaan tidak dapat diproses.").optional().default(""),
-});
+export const reportSubmissionSchema = z
+  .object({
+    category: z.enum(REPORT_CATEGORIES, {
+      error: "Pilih salah satu kategori masalah.",
+    }),
+    title: z
+      .string()
+      .trim()
+      .min(5, "Judul laporan minimal 5 karakter. Tulis ringkas masalah yang ditemukan.")
+      .max(120, "Judul laporan maksimal 120 karakter."),
+    description: z
+      .string()
+      .trim()
+      .min(20, "Deskripsi minimal 20 karakter. Ceritakan kondisi dan sejak kapan.")
+      .max(1000, "Deskripsi maksimal 1000 karakter."),
+    kecamatan: z.enum(BANDAR_LAMPUNG_KECAMATAN, {
+      error: "Pilih kecamatan lokasi kejadian di Bandar Lampung.",
+    }),
+    kelurahan: z
+      .string()
+      .trim()
+      .max(80, "Nama kelurahan maksimal 80 karakter.")
+      .optional()
+      .or(z.literal("")),
+    address_detail: z
+      .string()
+      .trim()
+      .min(5, "Detail lokasi wajib diisi minimal 5 karakter sebagai patokan.")
+      .max(300, "Detail lokasi maksimal 300 karakter."),
+    latitude: z
+      .string()
+      .trim()
+      .optional()
+      .or(z.literal(""))
+      .refine(
+        (val) => {
+          if (!val) return true;
+          const num = Number(val);
+          return Number.isFinite(num) && num >= -90 && num <= 90;
+        },
+        { message: "Latitude harus berupa angka antara -90 sampai 90." }
+      ),
+    longitude: z
+      .string()
+      .trim()
+      .optional()
+      .or(z.literal(""))
+      .refine(
+        (val) => {
+          if (!val) return true;
+          const num = Number(val);
+          return Number.isFinite(num) && num >= -180 && num <= 180;
+        },
+        { message: "Longitude harus berupa angka antara -180 sampai 180." }
+      ),
+    incident_date: z
+      .string()
+      .trim()
+      .optional()
+      .or(z.literal(""))
+      .refine(
+        (val) => {
+          if (!val) return true;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+          const parsed = new Date(`${val}T00:00:00Z`);
+          return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(val);
+        },
+        { message: "Format tanggal kejadian tidak valid." }
+      )
+      .refine(
+        (val) => {
+          if (!val) return true;
+          return val <= getTodayJakartaDateString();
+        },
+        { message: "Tanggal kejadian tidak boleh di masa depan." }
+      ),
+    website: z.string().max(0, "Permintaan tidak dapat diproses.").optional().default(""),
+  })
+  .superRefine((data, ctx) => {
+    const hasLat = Boolean(data.latitude && data.latitude.trim().length > 0);
+    const hasLng = Boolean(data.longitude && data.longitude.trim().length > 0);
+    if (hasLat !== hasLng) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [hasLat ? "longitude" : "latitude"],
+        message: "Koordinat latitude dan longitude harus diisi berpasangan.",
+      });
+    }
+  });
 
 export type ReportSubmissionInput = z.infer<typeof reportSubmissionSchema>;
 

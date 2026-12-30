@@ -6,7 +6,7 @@ const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co http://127.0.0.1:54321 http://localhost:54321",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.supabase.co http://127.0.0.1:54321 http://localhost:54321",
   "font-src 'self' data:",
   "connect-src 'self' https://*.supabase.co http://127.0.0.1:54321 http://localhost:54321",
   "frame-ancestors 'none'",
@@ -34,7 +34,7 @@ const securityHeaders = [
   },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
+    value: "camera=(), microphone=(), geolocation=(self)",
   },
 ];
 

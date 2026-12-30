@@ -81,7 +81,7 @@ describe("Komponen dasar Fase 3", () => {
 
     expect(screen.getByText("Laporan diterima.")).toBeInTheDocument();
     expect(screen.getByText("Sedang diverifikasi oleh admin.")).toBeInTheDocument();
-    expect(screen.getByText(/Diproses/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Diproses/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Tidak dapat ditindaklanjuti/)).toBeInTheDocument();
   });
 

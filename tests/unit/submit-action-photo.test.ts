@@ -128,11 +128,13 @@ describe("Server Actions warga — foto, honeypot, dan kegagalan DB", () => {
 
     expect(r1).toEqual({
       status: "not_found",
-      error: "Kode tidak ditemukan. Periksa kembali kode Anda.",
+      error:
+        "Kode pelacakan yang Anda masukkan tidak ditemukan dalam sistem. Periksa kembali penulisan kode lalu coba lagi.",
     });
     expect(r2).toEqual({
       status: "not_found",
-      error: "Kode tidak ditemukan. Periksa kembali kode Anda.",
+      error:
+        "Kode pelacakan yang Anda masukkan tidak ditemukan dalam sistem. Periksa kembali penulisan kode lalu coba lagi.",
     });
   });
 });
